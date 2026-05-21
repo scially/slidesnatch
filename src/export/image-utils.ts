@@ -1,0 +1,151 @@
+import type { ExportImage, FetchImageResponse } from "../shared/types";
+
+type ImageCandidate = {
+  src: string;
+  width: number;
+  height: number;
+  element: HTMLImageElement;
+  sourceReplyId: string;
+  score: number;
+};
+
+const MIN_IMAGE_SIZE = 512;
+const GENERATED_ALT_PATTERN = /已生成图片|generated image/i;
+
+function getImageSource(img: HTMLImageElement): string | null {
+  const rawSrc = img.currentSrc || img.src || img.getAttribute("src");
+  if (!rawSrc) {
+    return null;
+  }
+
+  if (rawSrc.startsWith("data:image/svg") || rawSrc.endsWith(".svg")) {
+    return null;
+  }
+
+  try {
+    return new URL(rawSrc, document.baseURI).href;
+  } catch {
+    return null;
+  }
+}
+
+function getDeclaredSize(img: HTMLImageElement): { width: number; height: number } {
+  const width = img.naturalWidth || Number(img.getAttribute("width")) || img.clientWidth;
+  const height = img.naturalHeight || Number(img.getAttribute("height")) || img.clientHeight;
+  return { width, height };
+}
+
+function scoreImage(img: HTMLImageElement, width: number, height: number): number {
+  let score = width * height;
+  const alt = img.alt || "";
+
+  if (GENERATED_ALT_PATTERN.test(alt)) {
+    score += 10_000_000;
+  }
+
+  if (img.getAttribute("aria-hidden") === "true") {
+    score -= 5_000_000;
+  }
+
+  if (img.className.includes("h-24") || img.className.includes("w-24")) {
+    score -= 2_000_000;
+  }
+
+  return score;
+}
+
+function buildCandidate(img: HTMLImageElement, sourceReplyId: string): ImageCandidate | null {
+  const src = getImageSource(img);
+  if (!src) {
+    return null;
+  }
+
+  const { width, height } = getDeclaredSize(img);
+  if (width < MIN_IMAGE_SIZE || height < MIN_IMAGE_SIZE) {
+    return null;
+  }
+
+  return {
+    src,
+    width,
+    height,
+    element: img,
+    sourceReplyId,
+    score: scoreImage(img, width, height),
+  };
+}
+
+export function extractImageCandidates(messages: HTMLElement[]): ImageCandidate[] {
+  const bestBySrc = new Map<string, ImageCandidate>();
+
+  messages.forEach((message) => {
+    const sourceReplyId = message.dataset.turnId || message.dataset.messageId || message.dataset.slidesnatchMessageId || "";
+    Array.from(message.querySelectorAll<HTMLImageElement>("img")).forEach((img) => {
+      const candidate = buildCandidate(img, sourceReplyId);
+      if (!candidate) {
+        return;
+      }
+
+      const existing = bestBySrc.get(candidate.src);
+      if (!existing || candidate.score > existing.score) {
+        bestBySrc.set(candidate.src, candidate);
+      }
+    });
+  });
+
+  return Array.from(bestBySrc.values());
+}
+
+export async function fetchImageAsDataUrl(src: string): Promise<string> {
+  if (src.startsWith("data:image/")) {
+    return src;
+  }
+
+  const response = await chrome.runtime.sendMessage({ type: "SLIDESNATCH_FETCH_IMAGE", src }) as FetchImageResponse;
+  if (!response?.ok || !response.dataUrl) {
+    throw new Error(response?.error || "图片读取失败");
+  }
+
+  return response.dataUrl;
+}
+
+export async function collectExportImages(messages: HTMLElement[]): Promise<ExportImage[]> {
+  const candidates = extractImageCandidates(messages);
+
+  return Promise.all(candidates.map(async (candidate, index): Promise<ExportImage> => {
+    const id = `${candidate.sourceReplyId}-${index}-${Math.abs(hashString(candidate.src))}`;
+
+    try {
+      return {
+        id,
+        src: candidate.src,
+        base64: await fetchImageAsDataUrl(candidate.src),
+        width: candidate.width,
+        height: candidate.height,
+        selected: true,
+        sourceReplyId: candidate.sourceReplyId,
+        readStatus: "ready",
+      };
+    } catch (error) {
+      return {
+        id,
+        src: candidate.src,
+        width: candidate.width,
+        height: candidate.height,
+        selected: true,
+        sourceReplyId: candidate.sourceReplyId,
+        readStatus: "error",
+        error: error instanceof Error ? error.message : "图片读取失败",
+      };
+    }
+  }));
+}
+
+function hashString(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = ((hash << 5) - hash) + value.charCodeAt(index);
+    hash |= 0;
+  }
+  return hash;
+}
