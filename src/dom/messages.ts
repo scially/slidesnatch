@@ -62,6 +62,9 @@ function removePickers() {
   document.querySelectorAll<HTMLElement>("[data-slidesnatch-selected]").forEach((element) => {
     delete element.dataset.slidesnatchSelected;
   });
+  document.querySelectorAll<HTMLElement>(".slidesnatch-picker-host").forEach((element) => {
+    element.classList.remove("slidesnatch-picker-host");
+  });
 }
 
 export function findAssistantMessages(root: ParentNode = document): AssistantMessage[] {
@@ -111,6 +114,7 @@ export function injectMessagePickers(
     }
 
     pickerHost.style.position = pickerHost.style.position || "relative";
+    pickerHost.classList.add("slidesnatch-picker-host");
 
     const badge = document.createElement("button");
     badge.className = CHECKBOX_CLASS;

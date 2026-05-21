@@ -401,6 +401,10 @@ const styles = `
 `;
 
 const pageStyles = `
+  .slidesnatch-picker-host {
+    position: relative;
+  }
+
   .slidesnatch-message-picker {
     position: absolute;
     left: 8px;
@@ -419,8 +423,13 @@ const pageStyles = `
     font-size: 13px;
     font-weight: 700;
     color: transparent;
+    opacity: 0;
     transition: all 0.15s ease;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+
+  .slidesnatch-picker-host:hover > .slidesnatch-message-picker {
+    opacity: 1;
   }
 
   .slidesnatch-message-picker:hover {
@@ -430,6 +439,7 @@ const pageStyles = `
   }
 
   .slidesnatch-message-picker.selected {
+    opacity: 1;
     border-color: #2563eb;
     background: #2563eb;
     color: #fff;
