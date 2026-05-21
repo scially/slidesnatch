@@ -14,15 +14,12 @@ chrome.runtime.onMessage.addListener((message: FetchImageRequest, _sender, sendR
     return false;
   }
 
-  console.log("[SlideSnatch BG] received", message.src.slice(0, 60));
   fetchImage(message.src)
     .then((dataUrl) => {
-      console.log("[SlideSnatch BG] success", dataUrl.slice(0, 60));
       sendResponse({ ok: true, dataUrl } satisfies FetchImageResponse);
     })
     .catch((error) => {
       const messageText = error instanceof Error ? error.message : "图片读取失败";
-      console.log("[SlideSnatch BG] error", messageText);
       sendResponse({ ok: false, error: messageText } satisfies FetchImageResponse);
     });
 

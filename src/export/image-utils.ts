@@ -137,14 +137,9 @@ export function extractImageCandidates(messages: HTMLElement[]): ImageCandidate[
 
 function sendMessageWithTimeout<T>(message: unknown, timeoutMs = 30000): Promise<T> {
   return new Promise((resolve, reject) => {
-    console.log("[SlideSnatch] sendMessage start", (message as { src?: string }).src?.slice(0, 60));
-    const timer = setTimeout(() => {
-      console.log("[SlideSnatch] sendMessage TIMEOUT");
-      reject(new Error("请求超时，请检查网络后重试"));
-    }, timeoutMs);
+    const timer = setTimeout(() => reject(new Error("请求超时，请检查网络后重试")), timeoutMs);
     chrome.runtime.sendMessage(message, (response: T) => {
       clearTimeout(timer);
-      console.log("[SlideSnatch] sendMessage callback", { lastError: chrome.runtime.lastError?.message, hasResponse: !!response });
       if (chrome.runtime.lastError) {
         reject(new Error(chrome.runtime.lastError.message));
       } else {
