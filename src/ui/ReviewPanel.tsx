@@ -13,7 +13,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, GripVertical, Trash2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { detectImageRatio, PAGE_PRESETS } from "../export/page-presets";
@@ -78,13 +78,6 @@ export function ReviewPanel({
     onImagesChange(images.map((image) => image.id === id ? { ...image, ...patch } : image));
   }
 
-  function removeImage(id: string) {
-    onImagesChange(images.filter((image) => image.id !== id));
-    if (previewImage?.id === id) {
-      setPreviewImage(null);
-    }
-  }
-
   return (
     <div className="slidesnatch-backdrop" role="dialog" aria-modal="true" aria-label="SlideSnatch 图片整理">
       <section className="slidesnatch-panel">
@@ -135,7 +128,6 @@ export function ReviewPanel({
                           image={image}
                           index={imageIndexById.get(image.id) ?? 0}
                           onPreview={() => setPreviewImage(image)}
-                          onRemove={() => removeImage(image.id)}
                           onToggle={() => updateImage(image.id, { selected: !image.selected })}
                         />
                       ))}
@@ -173,11 +165,10 @@ type SortableImageCardProps = {
   image: ExportImage;
   index: number;
   onPreview: () => void;
-  onRemove: () => void;
   onToggle: () => void;
 };
 
-function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: SortableImageCardProps) {
+function SortableImageCard({ image, index, onPreview, onToggle }: SortableImageCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: image.id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -189,6 +180,8 @@ function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: Sort
       ref={setNodeRef}
       className={`slidesnatch-card${image.selected ? " selected" : ""}${isDragging ? " dragging" : ""}`}
       style={style}
+      {...attributes}
+      {...listeners}
     >
       <div className="slidesnatch-thumb-wrap">
         <button
@@ -207,21 +200,6 @@ function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: Sort
           )}
         </button>
         <span className="slidesnatch-page-index">{index + 1}</span>
-      </div>
-
-      <div className="slidesnatch-card-actions">
-        <button
-          className="slidesnatch-icon-button drag"
-          type="button"
-          aria-label="拖拽排序"
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical aria-hidden />
-        </button>
-        <button className="slidesnatch-icon-button danger" type="button" onClick={onRemove} aria-label="删除图片">
-          <Trash2 aria-hidden />
-        </button>
       </div>
     </article>
   );

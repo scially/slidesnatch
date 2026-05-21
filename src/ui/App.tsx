@@ -182,6 +182,7 @@ const styles = `
     background: #fff;
     opacity: 0.58;
     overflow: hidden;
+    cursor: grab;
   }
 
   .slidesnatch-card.selected {
@@ -191,6 +192,7 @@ const styles = `
 
   .slidesnatch-card.dragging {
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    cursor: grabbing;
   }
 
   .slidesnatch-thumb-wrap {
@@ -267,14 +269,6 @@ const styles = `
     color: #fff;
     font-size: 12px;
     font-weight: 700;
-  }
-
-  .slidesnatch-card-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px;
   }
 
   .slidesnatch-icon-button {
