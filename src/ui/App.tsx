@@ -273,6 +273,12 @@ const styles = `
     cursor: grab;
   }
 
+  .slidesnatch-icon-button.checked {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+
   .slidesnatch-panel-footer {
     margin-top: auto;
     border-top: 1px solid rgba(15, 23, 42, 0.1);

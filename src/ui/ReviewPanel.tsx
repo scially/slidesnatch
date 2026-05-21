@@ -203,7 +203,7 @@ function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: Sort
 
       <div className="slidesnatch-card-actions">
         <button
-          className="slidesnatch-icon-button"
+          className={`slidesnatch-icon-button${image.selected ? " checked" : ""}`}
           type="button"
           onClick={onToggle}
           aria-label={image.selected ? "取消选择" : "选择图片"}
