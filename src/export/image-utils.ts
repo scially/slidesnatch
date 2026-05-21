@@ -133,12 +133,26 @@ export function extractImageCandidates(messages: HTMLElement[]): ImageCandidate[
   return Array.from(bestBySrc.values());
 }
 
+function sendMessageWithTimeout<T>(message: unknown, timeoutMs = 30000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("请求超时，请检查网络后重试")), timeoutMs);
+    chrome.runtime.sendMessage(message, (response: T) => {
+      clearTimeout(timer);
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve(response);
+      }
+    });
+  });
+}
+
 export async function fetchImageAsDataUrl(src: string): Promise<string> {
   if (src.startsWith("data:image/")) {
     return src;
   }
 
-  const response = await chrome.runtime.sendMessage({ type: "SLIDESNATCH_FETCH_IMAGE", src }) as FetchImageResponse;
+  const response = await sendMessageWithTimeout<FetchImageResponse>({ type: "SLIDESNATCH_FETCH_IMAGE", src });
   if (!response?.ok || !response.dataUrl) {
     throw new Error(response?.error || "图片读取失败");
   }
