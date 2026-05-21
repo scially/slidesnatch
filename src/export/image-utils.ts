@@ -14,14 +14,21 @@ const MIN_IMAGE_SIZE = 512;
 const GENERATED_ALT_PATTERN = /已生成图片|generated image/i;
 const SNIPPET_MAX_LENGTH = 50;
 
+const USER_ACTION_LABELS = /复制消息|编辑消息|你的消息操作/g;
+const ASSISTANT_NOISE_PATTERN = /Thought for \d+m?\s*\d*s|编辑图片|edit image|复制回复|喜欢|不喜欢|重新生成|重新思考/gi;
+
 function findUserPrompt(assistantElement: HTMLElement): string | null {
-  let sibling = assistantElement.previousElementSibling;
+  const container = assistantElement.closest<HTMLElement>("[data-turn-id-container]");
+  if (!container) return null;
+
+  let sibling = container.previousElementSibling;
   while (sibling) {
-    if (sibling instanceof HTMLElement && sibling.dataset.turn === "user") {
-      const text = sibling.innerText || sibling.textContent || "";
-      const cleaned = text.replace(/\s+/g, " ").trim();
-      if (cleaned.length > 0) {
-        return cleaned;
+    const userSection = sibling.querySelector<HTMLElement>("section[data-turn=\"user\"]");
+    if (userSection) {
+      let text = userSection.textContent || "";
+      text = text.replace(USER_ACTION_LABELS, "").replace(/\s+/g, " ").trim();
+      if (text.length > 0) {
+        return text;
       }
     }
     sibling = sibling.previousElementSibling;
@@ -31,8 +38,8 @@ function findUserPrompt(assistantElement: HTMLElement): string | null {
 
 function extractSnippet(message: HTMLElement): string {
   const userPrompt = findUserPrompt(message);
-  const sourceText = userPrompt ?? (message.innerText || message.textContent || "");
-  const cleaned = sourceText.replace(/\s+/g, " ").trim();
+  const sourceText = userPrompt ?? (message.textContent || "");
+  const cleaned = sourceText.replace(ASSISTANT_NOISE_PATTERN, "").replace(/\s+/g, " ").trim();
   if (cleaned.length <= SNIPPET_MAX_LENGTH) {
     return cleaned;
   }

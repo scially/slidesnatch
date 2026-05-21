@@ -320,6 +320,29 @@ const styles = `
     cursor: not-allowed;
   }
 
+  .slidesnatch-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .slidesnatch-progress-track {
+    width: 120px;
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+
+  .slidesnatch-progress-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: #2563eb;
+    transition: width 0.2s ease;
+  }
+
   .slidesnatch-error {
     position: fixed;
     right: 24px;
@@ -439,6 +462,7 @@ export function App() {
   const [images, setImages] = useState<ExportImage[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pagePreset, setPagePreset] = useState<PagePreset>("wide16x9");
 
@@ -457,13 +481,17 @@ export function App() {
 
   async function handleExportPptx() {
     setIsExporting(true);
+    setExportProgress(null);
     setError(null);
     try {
-      await exportImagesToPptx(images, pagePreset);
+      await exportImagesToPptx(images, pagePreset, (current, total) => {
+        setExportProgress({ current, total });
+      });
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : "PPTX 导出失败");
     } finally {
       setIsExporting(false);
+      setExportProgress(null);
     }
   }
 
@@ -489,6 +517,7 @@ export function App() {
         <ReviewPanel
           images={images}
           isExporting={isExporting}
+          exportProgress={exportProgress}
           pagePreset={pagePreset}
           onClose={() => setIsPanelOpen(false)}
           onExport={handleExportPptx}

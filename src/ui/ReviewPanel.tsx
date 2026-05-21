@@ -22,6 +22,7 @@ import type { ExportImage, PagePreset } from "../shared/types";
 type ReviewPanelProps = {
   images: ExportImage[];
   isExporting: boolean;
+  exportProgress: { current: number; total: number } | null;
   pagePreset: PagePreset;
   onClose: () => void;
   onExport: () => void;
@@ -32,6 +33,7 @@ type ReviewPanelProps = {
 export function ReviewPanel({
   images,
   isExporting,
+  exportProgress,
   pagePreset,
   onClose,
   onExport,
@@ -141,14 +143,27 @@ export function ReviewPanel({
 
         <footer className="slidesnatch-panel-footer">
           <span>仅本地处理，不上传聊天内容或图片。</span>
-          <button
-            className="slidesnatch-primary"
-            type="button"
-            disabled={selectedCount === 0 || isExporting}
-            onClick={onExport}
-          >
-            {isExporting ? "导出中..." : "导出 PPTX"}
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {exportProgress ? (
+              <div className="slidesnatch-progress">
+                <div className="slidesnatch-progress-track">
+                  <div
+                    className="slidesnatch-progress-bar"
+                    style={{ width: `${(exportProgress.current / exportProgress.total) * 100}%` }}
+                  />
+                </div>
+                <span>{exportProgress.current}/{exportProgress.total}</span>
+              </div>
+            ) : null}
+            <button
+              className="slidesnatch-primary"
+              type="button"
+              disabled={selectedCount === 0 || isExporting}
+              onClick={onExport}
+            >
+              {isExporting ? "导出中..." : "导出 PPTX"}
+            </button>
+          </div>
         </footer>
       </section>
 
