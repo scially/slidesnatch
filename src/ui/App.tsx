@@ -225,9 +225,38 @@ const styles = `
     text-align: center;
   }
 
-  .slidesnatch-page-index {
+  .slidesnatch-card-picker {
     position: absolute;
     left: 8px;
+    top: 8px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    color: transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .slidesnatch-card-picker.selected {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .slidesnatch-card-picker svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .slidesnatch-page-index {
+    position: absolute;
+    right: 8px;
     top: 8px;
     display: grid;
     place-items: center;
@@ -271,12 +300,6 @@ const styles = `
 
   .slidesnatch-icon-button.drag {
     cursor: grab;
-  }
-
-  .slidesnatch-icon-button.checked {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #fff;
   }
 
   .slidesnatch-panel-footer {

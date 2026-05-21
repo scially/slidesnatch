@@ -191,6 +191,14 @@ function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: Sort
       style={style}
     >
       <div className="slidesnatch-thumb-wrap">
+        <button
+          className={`slidesnatch-card-picker${image.selected ? " selected" : ""}`}
+          type="button"
+          onClick={onToggle}
+          aria-label={image.selected ? "取消选择" : "选择图片"}
+        >
+          <Check aria-hidden />
+        </button>
         <button className="slidesnatch-thumb" type="button" onClick={onPreview}>
           {image.readStatus === "ready" ? (
             <img src={image.base64 || image.src} alt="" />
@@ -202,14 +210,6 @@ function SortableImageCard({ image, index, onPreview, onRemove, onToggle }: Sort
       </div>
 
       <div className="slidesnatch-card-actions">
-        <button
-          className={`slidesnatch-icon-button${image.selected ? " checked" : ""}`}
-          type="button"
-          onClick={onToggle}
-          aria-label={image.selected ? "取消选择" : "选择图片"}
-        >
-          <Check aria-hidden />
-        </button>
         <button
           className="slidesnatch-icon-button drag"
           type="button"
