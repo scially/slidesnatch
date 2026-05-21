@@ -1,14 +1,28 @@
 import type { FetchImageRequest, FetchImageResponse } from "./shared/types";
 
+// Keep service worker alive while content script is connected
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "slidesnatch-keepalive") {
+    port.onDisconnect.addListener(() => {
+      // port disconnected, service worker may go idle
+    });
+  }
+});
+
 chrome.runtime.onMessage.addListener((message: FetchImageRequest, _sender, sendResponse) => {
   if (message.type !== "SLIDESNATCH_FETCH_IMAGE") {
     return false;
   }
 
+  console.log("[SlideSnatch BG] received", message.src.slice(0, 60));
   fetchImage(message.src)
-    .then((dataUrl) => sendResponse({ ok: true, dataUrl } satisfies FetchImageResponse))
+    .then((dataUrl) => {
+      console.log("[SlideSnatch BG] success", dataUrl.slice(0, 60));
+      sendResponse({ ok: true, dataUrl } satisfies FetchImageResponse);
+    })
     .catch((error) => {
       const messageText = error instanceof Error ? error.message : "图片读取失败";
+      console.log("[SlideSnatch BG] error", messageText);
       sendResponse({ ok: false, error: messageText } satisfies FetchImageResponse);
     });
 

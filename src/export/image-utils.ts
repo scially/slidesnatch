@@ -18,20 +18,22 @@ const USER_ACTION_LABELS = /复制消息|编辑消息|你的消息操作/g;
 const ASSISTANT_NOISE_PATTERN = /Thought for \d+m?\s*\d*s|编辑图片|edit image|复制回复|喜欢|不喜欢|重新生成|重新思考/gi;
 
 function findUserPrompt(assistantElement: HTMLElement): string | null {
-  const container = assistantElement.closest<HTMLElement>("[data-turn-id-container]");
-  if (!container) return null;
-
-  let sibling = container.previousElementSibling;
-  while (sibling) {
-    const userSection = sibling.querySelector<HTMLElement>("section[data-turn=\"user\"]");
-    if (userSection) {
-      let text = userSection.textContent || "";
-      text = text.replace(USER_ACTION_LABELS, "").replace(/\s+/g, " ").trim();
-      if (text.length > 0) {
-        return text;
+  // ChatGPT wraps each turn in its own container; the user turn is a sibling of the assistant's parent.
+  let turnContainer: Element | null = assistantElement.parentElement;
+  while (turnContainer) {
+    let sibling = turnContainer.previousElementSibling;
+    while (sibling) {
+      const userSection = sibling.querySelector<HTMLElement>("section[data-turn=\"user\"]");
+      if (userSection) {
+        let text = userSection.textContent || "";
+        text = text.replace(USER_ACTION_LABELS, "").replace(/\s+/g, " ").trim();
+        if (text.length > 0) {
+          return text;
+        }
       }
+      sibling = sibling.previousElementSibling;
     }
-    sibling = sibling.previousElementSibling;
+    turnContainer = turnContainer.parentElement;
   }
   return null;
 }
@@ -135,9 +137,14 @@ export function extractImageCandidates(messages: HTMLElement[]): ImageCandidate[
 
 function sendMessageWithTimeout<T>(message: unknown, timeoutMs = 30000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("请求超时，请检查网络后重试")), timeoutMs);
+    console.log("[SlideSnatch] sendMessage start", (message as { src?: string }).src?.slice(0, 60));
+    const timer = setTimeout(() => {
+      console.log("[SlideSnatch] sendMessage TIMEOUT");
+      reject(new Error("请求超时，请检查网络后重试"));
+    }, timeoutMs);
     chrome.runtime.sendMessage(message, (response: T) => {
       clearTimeout(timer);
+      console.log("[SlideSnatch] sendMessage callback", { lastError: chrome.runtime.lastError?.message, hasResponse: !!response });
       if (chrome.runtime.lastError) {
         reject(new Error(chrome.runtime.lastError.message));
       } else {

@@ -507,7 +507,12 @@ export function App() {
 
   useEffect(() => {
     ensurePageStyles();
-    return injectMessagePickers(setSelectedIds);
+    const port = chrome.runtime.connect({ name: "slidesnatch-keepalive" });
+    const cleanupPickers = injectMessagePickers(setSelectedIds);
+    return () => {
+      port.disconnect();
+      cleanupPickers();
+    };
   }, []);
 
   return (
