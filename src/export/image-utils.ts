@@ -14,9 +14,25 @@ const MIN_IMAGE_SIZE = 512;
 const GENERATED_ALT_PATTERN = /已生成图片|generated image/i;
 const SNIPPET_MAX_LENGTH = 50;
 
+function findUserPrompt(assistantElement: HTMLElement): string | null {
+  let sibling = assistantElement.previousElementSibling;
+  while (sibling) {
+    if (sibling instanceof HTMLElement && sibling.dataset.turn === "user") {
+      const text = sibling.innerText || sibling.textContent || "";
+      const cleaned = text.replace(/\s+/g, " ").trim();
+      if (cleaned.length > 0) {
+        return cleaned;
+      }
+    }
+    sibling = sibling.previousElementSibling;
+  }
+  return null;
+}
+
 function extractSnippet(message: HTMLElement): string {
-  const textContent = message.innerText || message.textContent || "";
-  const cleaned = textContent.replace(/\s+/g, " ").trim();
+  const userPrompt = findUserPrompt(message);
+  const sourceText = userPrompt ?? (message.innerText || message.textContent || "");
+  const cleaned = sourceText.replace(/\s+/g, " ").trim();
   if (cleaned.length <= SNIPPET_MAX_LENGTH) {
     return cleaned;
   }
