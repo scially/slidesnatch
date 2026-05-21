@@ -149,11 +149,6 @@ export function injectMessagePickers(
 
   function scan() {
     if (isMediaViewerOpen()) {
-      if (selectedOrder.length > 0 || document.querySelector(`.${CHECKBOX_CLASS}`)) {
-        selectedOrder.length = 0;
-        removePickers();
-        emitChange();
-      }
       debugLog("scan skipped: media viewer open");
       return;
     }

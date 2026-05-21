@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import logoUrl from "../assets/icons/icon-128.png";
 import { getSelectedAssistantElements, injectMessagePickers } from "../dom/messages";
-import { collectExportImages } from "../export/image-utils";
+import { buildExportImages } from "../export/image-utils";
 import { detectImageRatio } from "../export/page-presets";
 import { exportImagesToPptx } from "../export/pptx-exporter";
 import type { ExportImage } from "../shared/types";
@@ -45,7 +45,8 @@ const styles = `
     inset: 0;
     z-index: 2147483647;
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: center;
     background: rgba(15, 23, 42, 0.34);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
@@ -53,9 +54,8 @@ const styles = `
   .slidesnatch-panel {
     display: flex;
     flex-direction: column;
-    width: min(920px, calc(100vw - 32px));
-    height: calc(100vh - 32px);
-    margin: 16px;
+    width: min(920px, calc(100vw - 64px));
+    max-height: calc(100vh - 64px);
     border: 1px solid rgba(15, 23, 42, 0.12);
     border-radius: 8px;
     background: #f8fafc;
@@ -160,6 +160,13 @@ const styles = `
   .slidesnatch-image-group-header strong {
     font-size: 12px;
     font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .slidesnatch-image-group-header span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .slidesnatch-grid {
@@ -407,23 +414,21 @@ function ensurePageStyles() {
 export function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [images, setImages] = useState<ExportImage[]>([]);
-  const [isCollecting, setIsCollecting] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pagePreset, setPagePreset] = useState<PagePreset>("wide16x9");
 
-  async function handleCollectImages() {
-    setIsCollecting(true);
+  function handleCollectImages() {
     setError(null);
     try {
       const messages = getSelectedAssistantElements(selectedIds);
-      const collectedImages = await collectExportImages(messages);
+      const collectedImages = buildExportImages(messages);
       setImages(collectedImages);
       setPagePreset(detectImageRatio(collectedImages).preset);
       setIsPanelOpen(true);
-    } finally {
-      setIsCollecting(false);
+    } catch (collectError) {
+      setError(collectError instanceof Error ? collectError.message : "图片读取失败");
     }
   }
 
@@ -449,11 +454,11 @@ export function App() {
       <style>{styles}</style>
       <button
         className="slidesnatch-launcher"
-        disabled={selectedIds.length === 0 || isCollecting}
+        disabled={selectedIds.length === 0}
         type="button"
         onClick={handleCollectImages}
-        aria-label={isCollecting ? "读取图片" : "整理图片"}
-        title={isCollecting ? "读取图片" : selectedIds.length > 0 ? `整理图片 (${selectedIds.length})` : "选择图片后整理"}
+        aria-label="整理图片"
+        title={selectedIds.length > 0 ? `整理图片 (${selectedIds.length})` : "选择图片后整理"}
       >
         <img className="slidesnatch-launcher-logo" src={launcherLogoUrl} alt="" aria-hidden="true" />
       </button>

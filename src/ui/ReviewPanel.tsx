@@ -125,7 +125,7 @@ export function ReviewPanel({
                 {imageGroups.map((group, groupIndex) => (
                   <section className="slidesnatch-image-group" key={group.sourceReplyId}>
                     <header className="slidesnatch-image-group-header">
-                      <span>回复 {groupIndex + 1}</span>
+                      <span title={group.images[0]?.sourceReplySnippet}>{group.images[0]?.sourceReplySnippet || `回复 ${groupIndex + 1}`}</span>
                       <strong>{group.images.length} 张图片</strong>
                     </header>
                     <div className="slidesnatch-grid">

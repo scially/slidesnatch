@@ -6,11 +6,22 @@ type ImageCandidate = {
   height: number;
   element: HTMLImageElement;
   sourceReplyId: string;
+  sourceReplySnippet: string;
   score: number;
 };
 
 const MIN_IMAGE_SIZE = 512;
 const GENERATED_ALT_PATTERN = /已生成图片|generated image/i;
+const SNIPPET_MAX_LENGTH = 50;
+
+function extractSnippet(message: HTMLElement): string {
+  const textContent = message.innerText || message.textContent || "";
+  const cleaned = textContent.replace(/\s+/g, " ").trim();
+  if (cleaned.length <= SNIPPET_MAX_LENGTH) {
+    return cleaned;
+  }
+  return cleaned.slice(0, SNIPPET_MAX_LENGTH) + "…";
+}
 
 function getImageSource(img: HTMLImageElement): string | null {
   const rawSrc = img.currentSrc || img.src || img.getAttribute("src");
@@ -71,6 +82,7 @@ function buildCandidate(img: HTMLImageElement, sourceReplyId: string): ImageCand
     height,
     element: img,
     sourceReplyId,
+    sourceReplySnippet: "",
     score: scoreImage(img, width, height),
   };
 }
@@ -80,11 +92,13 @@ export function extractImageCandidates(messages: HTMLElement[]): ImageCandidate[
 
   messages.forEach((message) => {
     const sourceReplyId = message.dataset.turnId || message.dataset.messageId || message.dataset.slidesnatchMessageId || "";
+    const sourceReplySnippet = extractSnippet(message);
     Array.from(message.querySelectorAll<HTMLImageElement>("img")).forEach((img) => {
       const candidate = buildCandidate(img, sourceReplyId);
       if (!candidate) {
         return;
       }
+      candidate.sourceReplySnippet = sourceReplySnippet;
 
       const existing = bestBySrc.get(candidate.src);
       if (!existing || candidate.score > existing.score) {
@@ -109,36 +123,22 @@ export async function fetchImageAsDataUrl(src: string): Promise<string> {
   return response.dataUrl;
 }
 
-export async function collectExportImages(messages: HTMLElement[]): Promise<ExportImage[]> {
+export function buildExportImages(messages: HTMLElement[]): ExportImage[] {
   const candidates = extractImageCandidates(messages);
 
-  return Promise.all(candidates.map(async (candidate, index): Promise<ExportImage> => {
+  return candidates.map((candidate, index): ExportImage => {
     const id = `${candidate.sourceReplyId}-${index}-${Math.abs(hashString(candidate.src))}`;
-
-    try {
-      return {
-        id,
-        src: candidate.src,
-        base64: await fetchImageAsDataUrl(candidate.src),
-        width: candidate.width,
-        height: candidate.height,
-        selected: true,
-        sourceReplyId: candidate.sourceReplyId,
-        readStatus: "ready",
-      };
-    } catch (error) {
-      return {
-        id,
-        src: candidate.src,
-        width: candidate.width,
-        height: candidate.height,
-        selected: true,
-        sourceReplyId: candidate.sourceReplyId,
-        readStatus: "error",
-        error: error instanceof Error ? error.message : "图片读取失败",
-      };
-    }
-  }));
+    return {
+      id,
+      src: candidate.src,
+      width: candidate.width,
+      height: candidate.height,
+      selected: true,
+      sourceReplyId: candidate.sourceReplyId,
+      sourceReplySnippet: candidate.sourceReplySnippet,
+      readStatus: "ready",
+    };
+  });
 }
 
 function hashString(value: string): number {

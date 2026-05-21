@@ -1,13 +1,25 @@
 import pptxgen from "pptxgenjs";
 
+import { fetchImageAsDataUrl } from "./image-utils";
 import { PAGE_PRESETS } from "./page-presets";
 import type { ExportImage, PagePreset } from "../shared/types";
 
 export async function exportImagesToPptx(images: ExportImage[], pagePreset: PagePreset): Promise<void> {
-  const selectedImages = images.filter((image) => image.selected && image.readStatus === "ready" && image.base64);
+  const selectedImages = images.filter((image) => image.selected && image.readStatus === "ready");
   if (selectedImages.length === 0) {
     throw new Error("没有可导出的图片");
   }
+
+  const imagesWithData = await Promise.all(
+    selectedImages.map(async (image) => {
+      try {
+        const base64 = await fetchImageAsDataUrl(image.src);
+        return { ...image, base64 };
+      } catch {
+        throw new Error(`图片读取失败：${image.sourceReplySnippet || image.src}`);
+      }
+    }),
+  );
 
   const preset = PAGE_PRESETS[pagePreset];
   const pptx = new pptxgen();
@@ -18,7 +30,7 @@ export async function exportImagesToPptx(images: ExportImage[], pagePreset: Page
   pptx.defineLayout({ name: "SLIDESNATCH_LAYOUT", width: preset.width, height: preset.height });
   pptx.layout = "SLIDESNATCH_LAYOUT";
 
-  selectedImages.forEach((image) => {
+  imagesWithData.forEach((image) => {
     const slide = pptx.addSlide();
     slide.background = { color: "FFFFFF" };
     slide.addImage({

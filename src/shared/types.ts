@@ -8,6 +8,7 @@ export type ExportImage = {
   height: number;
   selected: boolean;
   sourceReplyId: string;
+  sourceReplySnippet?: string;
   readStatus: ReadStatus;
   error?: string;
 };
