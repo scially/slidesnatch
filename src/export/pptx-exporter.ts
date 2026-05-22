@@ -1,5 +1,3 @@
-import pptxgen from "pptxgenjs";
-
 import { fetchImageAsDataUrl } from "./image-utils";
 import { PAGE_PRESETS } from "./page-presets";
 import type { ExportImage, PagePreset } from "../shared/types";
@@ -27,6 +25,7 @@ export async function exportImagesToPptx(
   }
 
   const preset = PAGE_PRESETS[pagePreset];
+  const { default: pptxgen } = await import("pptxgenjs");
   const pptx = new pptxgen();
   pptx.author = "SlideSnatch";
   pptx.subject = "ChatGPT generated slide images";
